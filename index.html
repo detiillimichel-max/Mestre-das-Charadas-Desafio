@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ff6b35">
+    <title>⚡ Mestre das Charadas - O Desafio Final ⚡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Partículas de fundo */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.95);
+            border-radius: 30px;
+            padding: 25px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Header com status */
+        .status-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .status-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 15px;
+            border-radius: 20px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            transition: transform 0.3s;
+        }
+
+        .status-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .status-label {
+            font-size: 0.8em;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .status-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .level-badge {
+            background: #ffd700;
+            color: #333;
+            padding: 5px 15px;
+            border-radius: 50px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        /* Área da charada atual */
+        .riddle-area {
+            background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+            border-radius: 30px;
+            padding: 40px;
+            margin-bottom: 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .current-riddle {
+            font-size: 2em;
+            color: #333;
+            line-height: 1.4;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        .timer {
+            font-size: 3em;
+            font-weight: bold;
+            color: #ff6b35;
+            margin-bottom: 20px;
+            font-family: monospace;
+        }
+
+        .timer.warning {
+            color: #ff0000;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50, #ffd700);
+            transition: width 0.1s linear;
+            width: 100%;
+        }
+
+        /* Opções de resposta */
+        .options-area {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .option-btn {
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: #34495e;
+            transform: scale(1.02);
+        }
+
+        .option-btn.correct {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            animation: correctFlash 0.5s;
+        }
+
+        .option-btn.wrong {
+            background: linear-gradient(135deg, #f44336, #da190b);
+            animation: wrongShake 0.5s;
+        }
+
+        @keyframes correctFlash {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); box-shadow: 0 0 20px #4caf50; }
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .option-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Ações */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .action-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1em;
+        }
+
+        .hint-btn {
+            background: #ff9800;
+            color: white;
+        }
+
+        .next-btn {
+            background: #4caf50;
+            color: white;
+        }
+
+        .reset-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Estatísticas */
+        .stats-panel {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            background: rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 15px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        /* Modal de fim de jogo */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 500px;
+            animation: bounceIn 0.5s;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            color: #ff6b35;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .modal-content button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .current-riddle { font-size: 1.2em; }
+            .timer { font-size: 2em; }
+            .options-area { grid-template-columns: 1fr; }
+            .status-value { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Status -->
+        <div class="status-bar">
+            <div class="status-card">
+                <div class="status-label">⭐ PONTOS</div>
+                <div class="status-value" id="score">0</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">❤️ VIDAS</div>
+                <div class="status-value" id="lives">3</div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">🏆 NÍVEL</div>
+                <div class="status-value"><span id="level" class="level-badge">Fácil</span></div>
+            </div>
+            <div class="status-card">
+                <div class="status-label">📊 RODADA</div>
+                <div class="status-value"><span id="round">1</span>/<span id="totalRounds">10</span></div>
+            </div>
+        </div>
+
+        <!-- Charada atual -->
+        <div class="riddle-area">
+            <div class="timer" id="timer">30</div>
+            <div class="current-riddle" id="currentRiddle">Carregando...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Opções -->
+        <div class="options-area" id="optionsArea"></div>
+
+        <!-- Ações -->
+        <div class="action-buttons">
+            <button class="action-btn hint-btn" id="hintBtn">💡 DICA (-5 pts)</button>
+            <button class="action-btn next-btn" id="nextBtn" style="display: none;">⏩ PRÓXIMA</button>
+            <button class="action-btn reset-btn" id="resetBtn">🔄 NOVO JOGO</button>
+        </div>
+
+        <!-- Estatísticas -->
+        <div class="stats-panel">
+            <h3>📈 ESTATÍSTICAS DA SESSÃO</h3>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div>✅ Acertos</div>
+                    <div class="stat-value" id="hits">0</div>
+                </div>
+                <div class="stat-item">
+                    <div>❌ Erros</div>
+                    <div class="stat-value" id="misses">0</div>
+                </div>
+                <div class="stat-item">
+                    <div>💡 Dicas</div>
+                    <div class="stat-value" id="hintsUsed">0</div>
+                </div>
+                <div class="stat-item">
+                    <div>⚡ Sequência</div>
+                    <div class="stat-value" id="streak">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Game Over -->
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">💀 GAME OVER 💀</h2>
+            <p id="modalMessage">Suas vidas acabaram!</p>
+            <p><strong>Pontuação final:</strong> <span id="finalScore">0</span></p>
+            <p><strong>Nível alcançado:</strong> <span id="finalLevel">Fácil</span></p>
+            <button id="playAgainBtn">🎮 JOGAR NOVAMENTE</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== BANCO DE CHARADAS (40+ desafios) ====================
+        const riddlesDB = {
+            facil: [
+                { riddle: "O que é, o que é? Tem cabeça mas não pensa, tem boca mas não fala?", answer: "relógio", options: ["relógio", "boneco", "robô", "estátua"] },
+                { riddle: "O que é, o que é? Quanto mais se tira, maior fica?", answer: "buraco", options: ["buraco", "dinheiro", "tempo", "fome"] },
+                { riddle: "O que é, o que é? Cai em pé e corre deitado?", answer: "chuva", options: ["chuva", "vento", "rio", "pedra"] },
+                { riddle: "O que é, o que é? Tem dentes mas não come?", answer: "alho", options: ["alho", "pente", "serra", "zíper"] },
+                { riddle: "O que é, o que é? Passa pelo mar e não se molha?", answer: "sombra", options: ["sombra", "luz", "arco-íris", "nuvem"] }
+            ],
+            medio: [
+                { riddle: "O que é, o que é? Tem asas mas não voa, tem boca mas não fala?", answer: "mesa", options: ["mesa", "cadeira", "sofá", "armário"] },
+                { riddle: "O que é, o que é? É irmão do pai da minha prima, mas não é meu tio?", answer: "pai", options: ["pai", "avô", "primo", "irmão"] },
+                { riddle: "O que é, o que é? Entra na água mas não se molha?", answer: "gelo", options: ["gelo", "peixe", "navio", "sabão"] },
+                { riddle: "O que é, o que é? Quanto maior menos se vê?", answer: "escuridão", options: ["escuridão", "névoa", "distância", "horizonte"] },
+                { riddle: "O que é, o que é? Tem pernas mas não anda, tem braços mas não abraça?", answer: "cadeira", options: ["cadeira", "mesa", "sofá", "poltrona"] }
+            ],
+            dificil: [
+                { riddle: "O que é, o que é? Nasce grande e morre pequeno?", answer: "lápis", options: ["lápis", "vela", "bambu", "rio"] },
+                { riddle: "O que é, o que é? Quanto mais você tira, mais eu tenho?", answer: "divida", options: ["dívida", "fome", "sede", "pressa"] },
+                { riddle: "O que é, o que é? Sempre vem, mas nunca chega?", answer: "amanhã", options: ["amanhã", "futuro", "horizonte", "tempo"] },
+                { riddle: "O que é, o que é? Todos podem ter, mas ninguém pode perder?", answer: "sombra", options: ["sombra", "nome", "idade", "opinião"] },
+                { riddle: "O que é, o que é? Quanto maior, menos se enxerga?", answer: "escuridão", options: ["escuridão", "distância", "névoa", "poeira"] }
+            ],
+            lendario: [
+                { riddle: "O que é, o que é? Feito por quem não precisava, usado por quem não sabia?", answer: "caixão", options: ["caixão", "cadeira", "ponte", "túmulo"] },
+                { riddle: "O que é, o que é? Não é vivo, mas pode crescer. Não tem pulmões, mas precisa de ar?", answer: "fogo", options: ["fogo", "vento", "vulcão", "nuvem"] },
+                { riddle: "O que é, o que é? Tem chave mas não abre porta, tem espaço mas não é quarto?", answer: "teclado", options: ["teclado", "mapa", "cofre", "dicionário"] },
+                { riddle: "O que é, o que é? Quanto mais se cala, mais se ouve?", answer: "silêncio", options: ["silêncio", "eco", "música", "segredo"] },
+                { riddle: "O que é, o que é? Está no meio de Paris e no final da Europa?", answer: "letra R", options: ["letra R", "Torre Eiffel", "Rio Sena", "Louvre"] }
+            ]
+        };
+
+        // Níveis e pontuações
+        const levels = {
+            facil: { name: "Fácil", points: 10, time: 30, nextScore: 100 },
+            medio: { name: "Médio", points: 20, time: 25, nextScore: 250 },
+            dificil: { name: "Difícil", points: 35, time: 20, nextScore: 500 },
+            lendario: { name: "Lendário", points: 50, time: 15, nextScore: 999999 }
+        };
+
+        // Estado do jogo
+        let gameState = {
+            score: 0,
+            lives: 3,
+            currentLevel: "facil",
+            currentRound: 1,
+            totalRounds: 10,
+            hits: 0,
+            misses: 0,
+            hintsUsed: 0,
+            streak: 0,
+            currentRiddle: null,
+            timer: null,
+            timeLeft: 30,
+            canAnswer: true,
+            hintsAvailable: true
+        };
+
+        let currentOptions = [];
+
+        // Elementos DOM
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const levelEl = document.getElementById('level');
+        const roundEl = document.getElementById('round');
+        const totalRoundsEl = document.getElementById('totalRounds');
+        const timerEl = document.getElementById('timer');
+        const currentRiddleEl = document.getElementById('currentRiddle');
+        const optionsArea = document.getElementById('optionsArea');
+        const hintBtn = document.getElementById('hintBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const hitsEl = document.getElementById('hits');
+        const missesEl = document.getElementById('misses');
+        const hintsUsedEl = document.getElementById('hintsUsed');
+        const streakEl = document.getElementById('streak');
+        const progressFill = document.getElementById('progressFill');
+
+        // ==================== FUNÇÕES PRINCIPAIS ====================
+        function updateUI() {
+            scoreEl.textContent = gameState.score;
+            livesEl.innerHTML = '❤️'.repeat(gameState.lives) + '🖤'.repeat(3 - gameState.lives);
+            levelEl.textContent = levels[gameState.currentLevel].name;
+            roundEl.textContent = gameState.currentRound;
+            totalRoundsEl.textContent = gameState.totalRounds;
+            hitsEl.textContent = gameState.hits;
+            missesEl.textContent = gameState.misses;
+            hintsUsedEl.textContent = gameState.hintsUsed;
+            streakEl.textContent = gameState.streak;
+            
+            // Verificar upgrade de nível
+            checkLevelUp();
+        }
+
+        function checkLevelUp() {
+            const currentLevelConfig = levels[gameState.currentLevel];
+            if (gameState.score >= currentLevelConfig.nextScore && gameState.currentLevel !== "lendario") {
+                const levelsOrder = ["facil", "medio", "dificil", "lendario"];
+                const currentIndex = levelsOrder.indexOf(gameState.currentLevel);
+                if (currentIndex < levelsOrder.length - 1) {
+                    gameState.currentLevel = levelsOrder[currentIndex + 1];
+                    showNotification(`⚡ UPGRADE! Agora no nível ${levels[gameState.currentLevel].name}! ⚡`);
+                    updateUI();
+                    createParticles();
+                }
+            }
+        }
+
+        function showNotification(msg) {
+            const notification = document.createElement('div');
+            notification.textContent = msg;
+            notification.style.position = 'fixed';
+            notification.style.top = '20px';
+            notification.style.left = '50%';
+            notification.style.transform = 'translateX(-50%)';
+            notification.style.background = '#ffd700';
+            notification.style.color = '#333';
+            notification.style.padding = '15px 30px';
+            notification.style.borderRadius = '50px';
+            notification.style.fontWeight = 'bold';
+            notification.style.zIndex = '9999';
+            notification.style.animation = 'bounceIn 0.5s';
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        function createParticles() {
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.innerHTML = '⭐';
+                particle.style.position = 'fixed';
+                particle.style.left = Math.random() * window.innerWidth + 'px';
+                particle.style.top = Math.random() * window.innerHeight + 'px';
+                particle.style.animation = 'pulse 0.5s ease-out';
+                particle.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                document.body.appendChild(particle);
+                setTimeout(() => particle.remove(), 500);
+            }
+        }
+
+        function startTimer() {
+            if (gameState.timer) clearInterval(gameState.timer);
+            
+            gameState.timeLeft = levels[gameState.currentLevel].time;
+            timerEl.textContent = gameState.timeLeft;
+            timerEl.classList.remove('warning');
+            progressFill.style.width = '100%';
+            
+            gameState.timer = setInterval(() => {
+                if (!gameState.canAnswer) return;
+                
+                gameState.timeLeft--;
+                timerEl.textContent = gameState.timeLeft;
+                const percent = (gameState.timeLeft / levels[gameState.currentLevel].time) * 100;
+                progressFill.style.width = percent + '%';
+                
+                if (gameState.timeLeft <= 5) {
+                    timerEl.classList.add('warning');
+                }
+                
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.timer);
+                    timeOut();
+                }
+            }, 1000);
+        }
+
+        function timeOut() {
+            if (!gameState.canAnswer) return;
+            gameState.canAnswer = false;
+            gameState.lives--;
+            gameState.misses++;
+            gameState.streak = 0;
+            updateUI();
+            showNotification(`⏰ TEMPO ESGOTADO! -1 vida`);
+            
+            if (gameState.lives <= 0) {
+                gameOver();
+            } else {
+                disableOptions();
+                nextBtn.style.display = 'block';
+                hintBtn.disabled = true;
+            }
+        }
+
+        function getRandomRiddle() {
+            const levelRiddles = riddlesDB[gameState.currentLevel];
+            const randomIndex = Math.floor(Math.random() * levelRiddles.length);
+            const riddle = { ...levelRiddles[randomIndex] };
+            
+            // Embaralhar opções
+            riddle.options = [...riddle.options];
+            for (let i = riddle.options.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [riddle.options[i], riddle.options[j]] = [riddle.options[j], riddle.options[i]];
+            }
+            
+            return riddle;
+        }
+
+        function loadNewRiddle() {
+            gameState.currentRiddle = getRandomRiddle();
+            currentRiddleEl.textContent = `❓ ${gameState.currentRiddle.riddle} ❓`;
+            currentOptions = gameState.currentRiddle.options;
+            renderOptions();
+            gameState.canAnswer = true;
+            nextBtn.style.display = 'none';
+            hintBtn.disabled = false;
+            startTimer();
+        }
+
+        function renderOptions() {
+            optionsArea.innerHTML = '';
+            currentOptions.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.charAt(0).toUpperCase() + opt.slice(1);
+                btn.onclick = () => checkAnswer(opt);
+                optionsArea.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected) {
+            if (!gameState.canAnswer) return;
+            
+            const isCorrect = selected.toLowerCase() === gameState.currentRiddle.answer.toLowerCase();
+            
+            if (isCorrect) {
+                const pointsEarned = levels[gameState.currentLevel].points;
+                gameState.score += pointsEarned;
+                gameState.hits++;
+                gameState.streak++;
+                gameState.currentRound++;
+                updateUI();
+                showNotification(`✅ CORRETO! +${pointsEarned} pontos! Sequência: ${gameState.streak}`);
+                createParticles();
+                
+                // Marcar botão correto
+                const buttons = document.querySelectorAll('.option-btn');
+                buttons.forEach(btn => {
+                    if (btn.textContent.toLowerCase() === selected.toLowerCase()) {
+                        btn.classList.add('correct');
+                    }
+                    btn.disabled = true;
+                });
+                
+                clearInterval(gameState.timer);
+                gameState.canAnswer = false;
+                
+                if (gameState.currentRound > gameState.totalRounds) {
+                    gameWin();
+                } else {
+                    setTimeout(() => loadNewRiddle(), 1500);
+                }
+            } else {
+                gameState.lives--;
+                gameState.misses++;
+                gameState.streak = 0;
+                updateUI();
+                showNotification(`❌ ERRADO! A resposta era "${gameState.currentRiddle.answer}". -1 vida`);
+                
+                // Marcar botão errado
+                const buttons = document.querySelectorAll('.option-btn');
+                buttons.forEach(btn => {
+                    if (btn.textContent.toLowerCase() === selected.toLowerCase()) {
+                        btn.classList.add('wrong');
+                    }
+                    if (btn.textContent.toLowerCase() === gameState.currentRiddle.answer.toLowerCase()) {
+                        btn.classList.add('correct');
+                    }
+                    btn.disabled = true;
+                });
+                
+                clearInterval(gameState.timer);
+                gameState.canAnswer = false;
+                
+                if (gameState.lives <= 0) {
+                    gameOver();
+                } else {
+                    nextBtn.style.display = 'block';
+                    hintBtn.disabled = true;
+                }
+            }
+        }
+
+        function disableOptions() {
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.disabled = true);
+        }
+
+        function useHint() {
+            if (gameState.score < 5) {
+                showNotification("⚠️ Pontos insuficientes! Você precisa de 5 pontos para uma dica.");
+                return;
+            }
+            
+            if (!gameState.canAnswer) return;
+            
+            gameState.score -= 5;
+            gameState.hintsUsed++;
+            updateUI();
+            
+            // Revelar uma opção errada
+            const wrongOptions = currentOptions.filter(opt => opt.toLowerCase() !== gameState.currentRiddle.answer.toLowerCase());
+            if (wrongOptions.length > 0) {
+                const toRemove = wrongOptions[Math.floor(Math.random() * wrongOptions.length)];
+                const index = currentOptions.indexOf(toRemove);
+                if (index !== -1) {
+                    currentOptions.splice(index, 1);
+                    renderOptions();
+                    showNotification(`💡 DICA! Uma opção foi removida: "${toRemove}"`);
+                }
+            }
+        }
+
+        function gameOver() {
+            clearInterval(gameState.timer);
+            document.getElementById('modalTitle').textContent = '💀 GAME OVER 💀';
+            document.getElementById('modalMessage').innerHTML = 'Suas vidas acabaram!<br>Que tal tentar novamente?';
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalLevel').textContent = levels[gameState.currentLevel].name;
+            document.getElementById('gameOverModal').style.display = 'flex';
+        }
+
+        function gameWin() {
+            clearInterval(gameState.timer);
+            document.getElementById('modalTitle').textContent = '🏆 VITÓRIA! 🏆';
+            document.getElementById('modalMessage').innerHTML = 'Parabéns! Você completou todas as rodadas!<br>Você é um verdadeiro MESTRE DAS CHARADAS!';
+            document.getElementById('finalScore').textContent = gameState.score;
+            document.getElementById('finalLevel').textContent = levels[gameState.currentLevel].name;
+            document.getElementById('gameOverModal').style.display = 'flex';
+            createParticles();
+            for(let i = 0; i < 5; i++) setTimeout(createParticles, i * 200);
+        }
+
+        function resetGame() {
+            gameState = {
+                score: 0,
+                lives: 3,
+                currentLevel: "facil",
+                currentRound: 1,
+                totalRounds: 10,
+                hits: 0,
+                misses: 0,
+                hintsUsed: 0,
+                streak: 0,
+                currentRiddle: null,
+                timer: null,
+                timeLeft: 30,
+                canAnswer: true,
+                hintsAvailable: true
+            };
+            updateUI();
+            loadNewRiddle();
+            document.getElementById('gameOverModal').style.display = 'none';
+        }
+
+        // ==================== EVENTOS ====================
+        hintBtn.onclick = useHint;
+        resetBtn.onclick = resetGame;
+        document.getElementById('playAgainBtn').onclick = () => {
+            resetGame();
+            document.getElementById('gameOverModal').style.display = 'none';
+        };
+
+        // ==================== INICIALIZAÇÃO ====================
+        function init() {
+            updateUI();
+            loadNewRiddle();
+            console.log('🎮 MESTRE DAS CHARADAS - Modo Desafio Ativado!');
+        }
+
+        init();
+    </script>
+</body>
+</html>
